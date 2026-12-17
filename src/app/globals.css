@@ -1,0 +1,832 @@
+@import "tailwindcss";
+
+:root {
+  --black: #000;
+  --night: #08080a;
+  --silver: #ccd0e2;
+  --white: #fff;
+  --orange: #ff9d3f; /* colour pencil */
+  --red: #ff4d42; /* crayon */
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pop: cubic-bezier(0.3, 1.45, 0.45, 1);
+  --roll: cubic-bezier(0.65, 0, 0.15, 1);
+  --head: clamp(68px, 11.5svh, 108px);
+  --gap: clamp(18px, 4.5svh, 48px);
+  /* the window: small enough that the metal stays in view all round it */
+  --w: min(61vw, 1180px);
+  --h: 65svh;
+}
+@theme inline {
+  --font-sans: var(--font-young-serif), Georgia, serif;
+}
+
+html {
+  background: var(--black);
+}
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-young-serif), Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+::selection {
+  background: var(--orange);
+  color: var(--black);
+}
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 6px;
+}
+
+/* ---- frame ---- */
+.metal {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+}
+.track {
+  position: relative;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow-x: clip;
+  isolation: isolate;
+}
+.veil {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  pointer-events: none;
+}
+.veil::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -70%;
+  background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.36) 50%, transparent);
+}
+.intro,
+.brand {
+  aspect-ratio: 2953 / 302;
+}
+.intro svg,
+.brand svg,
+.logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 1;
+  width: min(54vw, 860px);
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: -190% -8%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.62), transparent);
+}
+
+/* ---- the one window ---- */
+.win {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--head) + (100% - var(--head) - var(--h)) * 0.42);
+  left: calc((100% - var(--w)) / 2);
+  width: var(--w);
+  height: var(--h);
+  border-radius: clamp(20px, 2.4vw, 36px);
+  overflow: hidden;
+  background: var(--night);
+  box-shadow: 0 0 0 1px rgb(204 208 226 / 0.26), 0 40px 90px -30px rgb(0 0 0 / 0.8);
+  will-change: transform;
+}
+.win-dot {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  pointer-events: none;
+}
+.bg {
+  position: absolute;
+  inset: 0;
+}
+.bg:not(.bg-1) {
+  visibility: hidden;
+  opacity: 0;
+}
+.bg video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 60% at 50% 50%, rgb(0 0 0 / var(--mid)), rgb(0 0 0 / var(--edge)));
+}
+/* bright videos get more shade and dark ones less, so text reads the same on all */
+.bg-1 { --mid: 0.64; --edge: 0.44; }
+.bg-2 { --mid: 0.68; --edge: 0.46; }
+.bg-3 { --mid: 0.46; --edge: 0.1; }
+.bg-4 { --mid: 0.78; --edge: 0.5; }
+.bg-5 { --mid: 0.25; --edge: 0; }
+
+.scene {
+  position: absolute;
+  inset: 0;
+  padding: clamp(16px, 4svh, 56px) clamp(16px, 4vw, 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.scene > * {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: auto;
+}
+
+/* 1: loading */
+.load {
+  display: grid;
+  grid-template-columns: 1fr clamp(96px, 14vw, 220px) 1fr;
+  font-size: clamp(17px, 2vw, 30px);
+}
+.count {
+  justify-self: end;
+}
+.loading {
+  grid-column: 3;
+  justify-self: start;
+  letter-spacing: 0.06em;
+}
+
+/* 2: intro */
+.brand,
+.logo {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+.brand {
+  width: min(49vw, 940px);
+}
+.logo {
+  width: clamp(64px, 7vw, 104px);
+  pointer-events: none;
+}
+.s-intro {
+  justify-content: flex-start;
+  padding-top: calc(var(--h) * 0.51);
+}
+.line {
+  font-size: clamp(22px, 2.72vw, 52px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.line-left,
+.line-right,
+.line-gap,
+.line-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.line-gap {
+  position: relative;
+}
+.line-word {
+  /* both are needed: rewinding the scroll restores these, and opacity decides visibility */
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* 3: services */
+/* One sentence on one line: the start stays put, the end is a wheel that rolls. */
+.sentence {
+  display: flex;
+  align-items: center;
+  gap: 0.27em;
+  font-size: clamp(22px, 2.65vw, 51px);
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.wheel {
+  position: relative;
+  display: grid;
+  text-align: left;
+  perspective: 12em;
+}
+.wheel > span {
+  grid-area: 1 / 1;
+  transform-origin: 0 50%;
+  transition: transform 850ms var(--roll), opacity 500ms ease;
+}
+.wheel [data-place="now"] { transform: none; opacity: 1; }
+.wheel [data-place="prev"] { transform: translateY(-96%) rotateX(52deg) scale(0.9); opacity: 0.16; }
+.wheel [data-place="next"] { transform: translateY(96%) rotateX(-52deg) scale(0.9); opacity: 0.16; }
+/* goes round the back: fades out first, then moves below unseen */
+.wheel [data-place="far"] {
+  transform: translateY(190%) rotateX(-80deg) scale(0.8);
+  opacity: 0;
+  transition: opacity 250ms ease, transform 0s 300ms;
+}
+
+/* Floating windows, set across the corners of the main window, each a little differently. */
+.pop {
+  --pw: min(22.4vw, 35.4svh, 406px);
+  --side: calc(50% - var(--w) / 2);
+  --top: calc(var(--head) + (100svh - var(--head) - var(--h)) * 0.42);
+  --bottom: calc(100svh - var(--top) - var(--h));
+  position: absolute;
+  z-index: 4;
+  width: var(--pw);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.pop-tl { left: calc(var(--side) - var(--pw) * 0.5); top: calc(var(--top) - var(--pw) * 0.15); }
+.pop-tr { right: calc(var(--side) - var(--pw) * 0.58); top: calc(var(--top) - var(--pw) * 0.06); }
+.pop-br { right: calc(var(--side) - var(--pw) * 0.46); bottom: calc(var(--bottom) - var(--pw) * 0.16); }
+.pop-bl { left: calc(var(--side) - var(--pw) * 0.6); bottom: calc(var(--bottom) - var(--pw) * 0.08); }
+/* waiting: smaller and dimmed. chosen: springs forward, lit, with light running round it */
+.pop-lift {
+  transform: scale(0.75);
+  will-change: transform;
+  transition: transform 650ms var(--out);
+}
+.pop-lift[data-chosen="true"] {
+  transform: none;
+  transition: transform 850ms var(--pop);
+}
+.pop-card {
+  position: relative;
+  border-radius: 13px;
+  box-shadow: 0 30px 60px -18px rgb(0 0 0 / 0.9);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  animation: float 6s ease-in-out infinite;
+}
+.pop-card:active { cursor: grabbing; }
+.pop-tr .pop-card { animation-delay: -1.6s; }
+.pop-br .pop-card { animation-delay: -3.1s; }
+.pop-bl .pop-card { animation-delay: -4.4s; }
+/* Light running round the edge: a big disc turns behind the window and only its rim shows.
+   Turning is done by the graphics chip, so it stays cheap on phones. */
+.pop-glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: 15px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.pop-glow::before {
+  content: "";
+  position: absolute;
+  left: -25%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  margin-top: -75%;
+  background: linear-gradient(90deg, var(--red) 14%, var(--white) 28%, #8d90a0 42%, #8d90a0 58%, var(--white) 72%, var(--orange) 86%);
+}
+.pop-body {
+  position: relative;
+  padding: 0 6px 6px;
+  border-radius: 13px;
+  background: linear-gradient(#34343b, #1d1d22 34px);
+}
+.pop-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(8 8 10 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(204 208 226 / 0.28);
+  pointer-events: none;
+  transition: opacity 500ms ease;
+}
+[data-chosen="true"] .pop-glow {
+  opacity: 1;
+}
+[data-chosen="true"] .pop-glow::before {
+  animation: turn 4.5s linear infinite;
+}
+[data-chosen="true"] .pop-body::after {
+  opacity: 0;
+}
+.pop video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--night);
+}
+/* title bar */
+.pop p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 5px;
+  font-size: 12.5px;
+  color: var(--white);
+  white-space: nowrap;
+}
+.pop i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.pop i:nth-child(2) { background: var(--orange); }
+.pop i:nth-child(3) { background: var(--silver); }
+.pop span {
+  margin-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pop span::first-letter {
+  text-transform: uppercase;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* 4: TableAssist */
+.s-product {
+  gap: clamp(12px, 2.4svh, 24px);
+}
+.lead {
+  font-size: clamp(15px, 1.3vw, 20px);
+  color: var(--silver);
+}
+.s-product h2 {
+  font-size: clamp(36px, min(4.9vw, 10svh), 84px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+.body {
+  max-width: 40ch;
+  font-size: clamp(15.5px, 1.35vw, 21px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.aside {
+  font-size: clamp(14px, 1.1vw, 17px);
+  color: var(--silver);
+}
+.sample {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(100%, 400px);
+  margin-block: clamp(2px, 0.8svh, 10px);
+  padding: 8px 8px 8px 26px;
+  border-radius: 99px;
+  background: var(--white);
+  color: var(--black);
+  font-size: clamp(15px, 1.25vw, 19px);
+  white-space: nowrap;
+}
+.sample svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--white);
+  transition: transform 350ms var(--out), background-color 200ms ease, color 200ms ease;
+}
+.sample:active,
+.go:active,
+.sound:active {
+  scale: 0.97;
+}
+
+/* 5: the idea */
+.s-idea {
+  gap: clamp(26px, 5.5svh, 60px);
+}
+.s-idea h2 {
+  font-size: clamp(30px, min(5.9vw, 13svh), 108px);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.word {
+  position: relative;
+  display: inline-block;
+}
+.after-ring {
+  margin-left: 0.24em;
+}
+.word:has(.idea) {
+  margin-left: 0.14em;
+}
+/* colour pencil: hatched strokes showing through the letters */
+.pencil {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image: repeating-linear-gradient(
+    -62deg,
+    var(--ink) 0 3px,
+    var(--ink-2) 3px 4px,
+    var(--ink) 4px 7px,
+    var(--ink-2) 7px 7.6px
+  );
+}
+.idea { --ink: var(--orange); --ink-2: #ee7f1d; }
+.real { --ink: var(--red); --ink-2: #e2342a; }
+.mark {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark path {
+  stroke-dasharray: 1.02;
+}
+.mark-ring {
+  left: -17%;
+  top: -1%;
+  width: 135%;
+  height: 112%;
+  stroke: var(--red);
+  stroke-width: 7;
+  filter: url(#crayon);
+}
+.mark-under {
+  left: -5%;
+  bottom: -4%;
+  width: 110%;
+  height: 22%;
+  stroke: var(--orange);
+  stroke-width: 8;
+  filter: url(#crayon);
+}
+.mark-ring path,
+.mark-under path {
+  stroke-dashoffset: 1.02;
+  transition: stroke-dashoffset 500ms ease;
+}
+[data-drawn="true"] .mark-ring path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1300ms cubic-bezier(0.5, 0, 0.2, 1) 450ms;
+}
+[data-drawn="true"] .mark-under path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1000ms cubic-bezier(0.5, 0, 0.2, 1) 1500ms;
+}
+.mark-arrow {
+  left: 50%;
+  top: 92%;
+  height: 0.8em;
+  width: 0.64em;
+  margin-left: -0.3em;
+  stroke: var(--orange);
+  stroke-width: 6;
+  visibility: hidden;
+  opacity: 0;
+}
+.go {
+  display: grid;
+  place-items: center;
+  width: clamp(60px, 5.4vw, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--black);
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+.go svg {
+  width: 42%;
+  height: 42%;
+  animation: nudge 1.9s var(--out) infinite;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* 6: footer */
+.floor,
+.crowd {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh;
+  opacity: 0;
+  pointer-events: none;
+}
+.floor {
+  z-index: 1;
+  background: linear-gradient(transparent 38%, rgb(6 6 8 / 0.9) 78%),
+    linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent 62%);
+}
+.crowd {
+  z-index: 3;
+  visibility: hidden;
+}
+.crowd canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.contact {
+  position: absolute;
+  pointer-events: none; /* lies over other slides while hidden; only its links take taps */
+  z-index: 5;
+  left: clamp(18px, 2.8vw, 44px);
+  top: 36%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1.8svh, 20px);
+  font-style: normal;
+  font-variant-numeric: lining-nums;
+  font-size: clamp(17px, 1.9vw, 31px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.contact a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding-block: 4px;
+  visibility: hidden;
+  opacity: 0;
+  transition: color 200ms ease;
+}
+.contact svg {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+}
+.bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(270px, 72vw);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease, visibility 0s 220ms;
+}
+.bubble span {
+  display: block;
+  padding: 11px 17px 12px;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--black);
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.3;
+  transform: scale(0.86);
+  transform-origin: var(--tail-x, 50%) 100%;
+  transition: transform 220ms var(--out);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--tail-x, 50%);
+  width: 14px;
+  height: var(--tail-h, 12px);
+  margin-left: -7px;
+  background: var(--white);
+  clip-path: polygon(0 0, 100% 0, 38% 100%);
+}
+.bubble[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 180ms ease, visibility 0s;
+}
+.bubble[data-open="true"] span {
+  transform: none;
+  transition: transform 480ms var(--pop);
+}
+
+/* ---- opening cover ---- */
+/* Same wordmark in the same place as the opening, on black. Not fully solid: browsers skip
+   drawing what is completely hidden, and the rehearsal behind it needs to be drawn. */
+.cover {
+  position: fixed;
+  z-index: 50;
+  inset: 0 0 auto;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.99);
+  touch-action: none;
+  animation: uncover 1s ease 6s forwards; /* in case scripts never finish */
+}
+.cover svg {
+  display: block;
+  width: min(54vw, 860px);
+  aspect-ratio: 2953 / 302;
+  overflow: visible;
+}
+.cover[data-open="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1.3s cubic-bezier(0.4, 0, 0.3, 1), visibility 0s 1.3s;
+}
+@keyframes uncover {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* crayon lines only exist once drawn, so show them finished while rehearsing */
+[data-rehearsing] .mark path {
+  stroke-dashoffset: 0 !important;
+  transition: none !important;
+}
+/* and show floating windows halfway through handing over to each other */
+[data-rehearsing] .pop-glow,
+[data-rehearsing] .pop-body::after {
+  opacity: 0.5 !important;
+  transition: none !important;
+}
+[data-rehearsing] .pop-glow::before {
+  animation: turn 4.5s linear infinite;
+}
+
+/* ---- controls ---- */
+.hint {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 calc(var(--gap) * 0.9);
+  text-align: center;
+  font-size: 17px;
+  text-shadow: 0 0 16px #000;
+}
+/* Sound: one soft wave gliding through a small disc. Off, the wave settles into a flat line. */
+.sound {
+  position: fixed;
+  z-index: 20;
+  left: clamp(16px, 2.2vw, 36px);
+  bottom: clamp(16px, 2.2vw, 36px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e9e9ec;
+  box-shadow: inset 0 1.5px 2px rgb(0 0 0 / 0.2), inset 0 -1px 1px var(--white), 0 6px 16px -4px rgb(0 0 0 / 0.7);
+  color: #18181b;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+/* small to look at, still easy to hit with a thumb */
+.sound::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.sound svg {
+  width: 18px;
+  height: 12px;
+  overflow: hidden;
+}
+.sound g {
+  transform: scaleY(0.02); /* at exactly 0 the line would not be drawn */
+  transform-origin: 0 6px;
+  transition: transform 450ms var(--out);
+}
+.sound path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: glide 1.2s linear infinite paused;
+}
+.sound[aria-pressed="true"] g {
+  transform: none;
+}
+.sound[aria-pressed="true"] path {
+  animation-play-state: running;
+}
+@keyframes glide {
+  to {
+    transform: translateX(-18px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sample:hover svg {
+    transform: rotate(45deg);
+    background: var(--orange);
+    color: var(--black);
+  }
+  .go:hover {
+    background: var(--orange);
+  }
+  .sound:hover {
+    background: var(--white);
+  }
+  .contact a:hover {
+    color: var(--orange);
+  }
+}
+
+@media (max-width: 720px) {
+  :root { --w: 84vw; --h: min(60svh, 132vw); }
+  .brand { width: 68vw; }
+  .s-intro { padding-inline: 10px; }
+  .intro,
+  .cover svg { width: 74vw; }
+  /* a phone is too narrow for the longest service on one line */
+  .sentence { flex-direction: column; gap: 0; font-size: min(22px, 5.4vw); }
+  .wheel { text-align: center; }
+  .wheel > span { transform-origin: 50% 50%; }
+  .pop { --pw: min(45.5vw, 31svh); }
+  .pop-lift { transform: scale(0.81); }
+  .pop p { height: 22px; gap: 4px; font-size: 11px; }
+  .pop i { width: 6px; height: 6px; }
+  .pop span { margin-left: 3px; }
+  .pop-tl, .pop-bl { left: 2.5vw; }
+  .pop-tr, .pop-br { right: 2.5vw; }
+  .pop-tl { top: calc(var(--top) - 34px); }
+  .pop-tr { top: calc(var(--top) + 8px); }
+  .pop-br { bottom: calc(var(--bottom) - 34px); }
+  .pop-bl { bottom: calc(var(--bottom) - 12px); }
+  .sample { padding-left: 20px; gap: 10px; }
+  .contact { top: 30%; font-size: clamp(14px, 4.2vw, 20px); }
+}
+
+/* a phone on its side */
+@media (max-height: 480px) {
+  :root { --h: 72svh; }
+  .pop { --pw: 138px; }
+  .pop p { height: 20px; gap: 3px; font-size: 9.5px; }
+  .pop i { width: 5px; height: 5px; }
+  .pop span { margin-left: 2px; }
+  .pop-tl { left: calc(var(--side) - var(--pw) * 0.12); top: calc(var(--top) + 2px); }
+  .aside { display: none; }
+  .sample { padding-block: 5px; }
+  .sample svg { width: 36px; height: 36px; padding: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop .pop-card,
+  .pop .pop-glow::before,
+  .sound path,
+  .go svg {
+    animation: none !important;
+  }
+  .wheel > span {
+    transition: opacity 250ms ease !important;
+  }
+  .wheel > span:not([data-place="now"]) {
+    opacity: 0;
+  }
+  .pop-lift,
+  .bubble span {
+    transition-duration: 1ms !important;
+  }
+}
