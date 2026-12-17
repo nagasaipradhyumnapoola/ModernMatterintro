@@ -21,6 +21,8 @@
 }
 
 html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--black);
 }
 body {
@@ -417,7 +419,14 @@ html.lenis body {
   background: var(--white);
   color: var(--black);
   font-size: clamp(15px, 1.25vw, 19px);
-  white-space: nowrap;
+  text-align: left;
+  line-height: 1.2;
+}
+.sample span {
+  /* may wrap to two lines rather than push the arrow out of the window */
+  flex: 1 1 auto;
+  min-width: 0;
+  text-wrap: balance;
 }
 .sample svg {
   flex: none;
@@ -795,7 +804,7 @@ html.lenis body {
   .pop-tr { top: calc(var(--top) + 8px); }
   .pop-br { bottom: calc(var(--bottom) - 34px); }
   .pop-bl { bottom: calc(var(--bottom) - 12px); }
-  .sample { padding-left: 20px; gap: 10px; }
+  .sample { padding-left: 18px; gap: 10px; font-size: clamp(13.5px, 3.9vw, 16px); }
   .contact { top: 30%; font-size: clamp(14px, 4.2vw, 20px); }
 }
 

@@ -31,7 +31,11 @@ void main() {
 `;
 
 const fragmentShaderSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 
 varying vec2 v_uv;
 uniform vec2 u_resolution;
@@ -45,22 +49,16 @@ uniform float u_scale;
 uniform vec3 u_base;
 uniform vec3 u_metal;
 uniform vec3 u_highlight;
-
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 345.45));
-  p += dot(p, p + 34.345);
-  return fract(p.x * p.y);
-}
+// 256x256 random values. Phone graphics chips lose precision in hash math, which
+// breaks the metal into hard shards; reading noise from an image avoids that and is cheaper.
+uniform sampler2D u_noise;
 
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + 1.0), u.x),
-    u.y
-  );
+  // the image's own smoothing blends the four corners, one read instead of four hashes
+  return texture2D(u_noise, (i + u + 0.5) / 256.0).r;
 }
 
 float fbm(vec2 p) {
@@ -108,16 +106,17 @@ void main() {
   float field = liquidField(p, u_time);
   // dark metal turns to silver near the cursor and along a press ripple
   field += near * 0.15 + wide * 0.05 + ring * 0.14;
-  float shadow = smoothstep(0.18, 0.42, field);
-  float silver = smoothstep(0.38, 0.64, field);
-  float specular = smoothstep(0.60, 0.82, field);
+  // mostly near-black metal; silver only where the surface folds up, white only on the crests
+  float shadow = smoothstep(0.22, 0.46, field);
+  float silver = smoothstep(0.43, 0.65, field);
+  float specular = smoothstep(0.55, 0.72, field);
   vec3 color = mix(vec3(0.0), u_base, shadow);
   color = mix(color, u_metal, silver * 0.88);
   color = mix(color, u_highlight, specular * 0.94);
 
-  float softReflection = smoothstep(0.0, 0.13, 0.13 - abs(field - 0.51));
-  color = mix(color, u_highlight, softReflection * 0.12);
-  color += (hash21(gl_FragCoord.xy + floor(u_time * 12.0)) - 0.5) * 0.012;
+  float softReflection = smoothstep(0.0, 0.13, 0.13 - abs(field - 0.54));
+  color = mix(color, u_highlight, softReflection * 0.22);
+  color += (texture2D(u_noise, (gl_FragCoord.xy + floor(u_time * 12.0) * vec2(37.0, 17.0)) / 256.0).r - 0.5) * 0.012;
 
   float vignette = 1.0 - smoothstep(0.48, 1.08, length((v_uv - 0.5) * vec2(0.82, 1.0)));
   color *= 0.76 + vignette * 0.24;
@@ -219,6 +218,27 @@ export function LiquidMetalShader({
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
+    const values = new Uint8Array(256 * 256);
+    // the same fixed pattern on every visit (the original hash), so the metal always looks the same
+    const fract = (v: number) => v - Math.floor(v);
+    for (let y = 0; y < 256; y++)
+      for (let x = 0; x < 256; x++) {
+        let px = fract(x * 123.34), py = fract(y * 345.45);
+        const d = px * (px + 34.345) + py * (py + 34.345);
+        px += d;
+        py += d;
+        values[y * 256 + x] = Math.floor(fract(px * py) * 256);
+      }
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 256, 256, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, values);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.uniform1i(at("u_noise"), 0);
+
     let frame = 0;
     let elapsed = 0;
     let last = performance.now();
@@ -240,8 +260,9 @@ export function LiquidMetalShader({
 
     const draw = (now: number) => {
       frame = 0;
-      // on 120Hz screens draw every other frame and leave the rest to the scroll animation
-      if (now - last < 12 && !settingsRef.current.reduceMotion) {
+      // the metal moves slowly: ~60 draws a second on computers, ~30 on phones,
+      // which leaves the phone's graphics chip free for scrolling and the videos
+      if (now - last < (touchOnly ? 28 : 12) && !settingsRef.current.reduceMotion) {
         frame = requestAnimationFrame(draw);
         return;
       }
@@ -253,7 +274,7 @@ export function LiquidMetalShader({
       if (touchOnly && pointer.strength < 1) {
         pointer.x = 0.5 + 0.42 * Math.sin(elapsed * 0.62);
         pointer.y = 0.5 + 0.44 * Math.sin(elapsed * 0.43 + 1.2);
-        pointer.strength = 0.85;
+        pointer.strength = 0.2; // on a narrow screen a stronger glow would whiten the whole width
       }
       const ease = 1 - Math.exp(-dt * (pointer.strength < 1 ? 1.6 : 7));
       const lag = 1 - Math.exp(-dt * 3.2);
