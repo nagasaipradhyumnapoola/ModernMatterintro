@@ -12,6 +12,7 @@
   --roll: cubic-bezier(0.65, 0, 0.15, 1);
   --head: clamp(68px, 11.5svh, 108px);
   --gap: clamp(18px, 4.5svh, 48px);
+  --read: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* the window: small enough that the metal stays in view all round it */
   --w: min(61vw, 1180px);
   --h: 65svh;
@@ -745,7 +746,7 @@ html.lenis body {
   top: calc(var(--menu-bottom, var(--head)) + 10px);
   inset-inline: 0;
   margin-inline: auto;
-  width: min(560px, calc(100vw - 24px));
+  width: min(500px, calc(100vw - 24px));
   max-height: calc(100svh - var(--menu-bottom, var(--head)) - 28px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -782,37 +783,49 @@ html.lenis body {
   filter: blur(4px);
   transition: opacity 160ms ease, filter 160ms ease, visibility 0s 160ms;
 }
+/* Both pages fill the same box: About keeps its tagline at the foot, Services shares
+   the height between its rows. Headings are Young Serif; reading text is a plain sans. */
+.glass-page {
+  display: flex;
+  flex-direction: column;
+}
 .about {
   padding: 18px 20px;
 }
 .about h2 {
-  margin-bottom: 9px;
-  font-size: 17.5px;
+  margin-bottom: 8px;
+  font-size: 17px;
 }
 .about p {
+  font-family: var(--read);
   font-size: 13.5px;
   line-height: 1.6;
-  color: rgb(255 255 255 / 0.8);
+  color: rgb(255 255 255 / 0.72);
 }
 .about .tagline {
-  margin-top: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  font-family: inherit;
   font-size: 14px;
-  color: var(--white);
   line-height: 1.45;
+  color: var(--white);
 }
 .offer {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-auto-rows: minmax(30px, 1fr);
+  gap: 4px;
 }
-.offer li:last-child {
-  grid-column: 1 / -1;
+.offer li {
+  position: relative;
 }
 .offer-item {
-  display: grid;
+  position: relative;
+  display: flex;
+  align-items: center;
   width: 100%;
   height: 100%;
-  padding: 9px 11px;
+  padding: 0 12px;
   border: 1px solid rgb(255 255 255 / 0.06);
   border-radius: 9px;
   background: rgb(255 255 255 / 0.03);
@@ -821,52 +834,57 @@ html.lenis body {
   cursor: pointer;
   transition: opacity 220ms ease, background-color 200ms ease;
 }
-/* both layers share one cell; the cell is sized for the larger one */
-.offer-name,
-.offer-detail {
-  grid-area: 1 / 1;
-}
 .offer-name {
-  align-self: center;
   font-size: 14px;
   line-height: 1.25;
-  transform-origin: 0 0;
-  transition: opacity 200ms ease, transform 260ms var(--out), filter 200ms ease;
+  transform-origin: 0 50%;
+  transition: opacity 180ms ease, transform 240ms var(--out);
 }
+/* The description floats over the rows below (the last two open upwards), so nothing
+   moves and no row keeps empty room for it. It ignores the pointer, so the row under it
+   can still be reached. */
 .offer-detail {
-  align-self: start;
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 3px;
+  padding: 9px 12px 10px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 9px;
+  background: rgb(24 24 28 / 0.97);
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.85);
+  pointer-events: none;
   opacity: 0;
-  transform: translateY(6px);
-  filter: blur(3px);
-  transition: opacity 220ms ease, transform 260ms var(--out), filter 220ms ease;
+  transform: translateY(-3px) scale(0.98);
+  transition: opacity 180ms ease, transform 240ms var(--out);
+}
+.offer-detail[data-up] {
+  inset: auto 0 0;
+  transform: translateY(3px) scale(0.98);
 }
 .offer-small {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
 }
 .offer-text {
+  font-family: var(--read);
   font-size: 12.5px;
-  line-height: 1.4;
-  color: rgb(255 255 255 / 0.86);
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.7);
 }
-.offer-item[data-open="true"],
-.offer-item:focus-visible {
+.offer-item:is([data-open="true"], :focus-visible) {
   background: rgb(255 255 255 / 0.07);
 }
-.offer-item[data-open="true"] .offer-name,
-.offer-item:focus-visible .offer-name {
+.offer-item:is([data-open="true"], :focus-visible) .offer-name {
   opacity: 0;
-  transform: translateY(-6px) scale(0.78);
-  filter: blur(2px);
+  transform: scale(0.86);
 }
-.offer-item[data-open="true"] .offer-detail,
-.offer-item:focus-visible .offer-detail {
+.offer-item:is([data-open="true"], :focus-visible) .offer-detail {
   opacity: 1;
   transform: none;
-  filter: none;
 }
 .offer[data-some-open="true"] .offer-item:not([data-open="true"]) {
   opacity: 0.42;
@@ -954,13 +972,11 @@ html.lenis body {
   }
   .offer-item:hover .offer-name {
     opacity: 0;
-    transform: translateY(-6px) scale(0.78);
-    filter: blur(2px);
+    transform: scale(0.86);
   }
   .offer-item:hover .offer-detail {
     opacity: 1;
     transform: none;
-    filter: none;
   }
   .offer:has(.offer-item:hover) .offer-item:not(:hover) {
     opacity: 0.42;
@@ -995,32 +1011,7 @@ html.lenis body {
   .contact { top: 30%; font-size: clamp(14px, 4.2vw, 20px); }
   .menu { gap: 12px; font-size: 13.5px; }
   .glass { border-radius: 14px; }
-  /* one column; only the tapped row opens. The About text is taller, so the box never grows */
-  .offer { grid-template-columns: 1fr; gap: 5px; }
-  .offer-item { padding: 9px 12px; }
-  .offer-name { display: none; }
-  .offer .offer-item .offer-detail {
-    display: grid;
-    grid-template-rows: auto 0fr;
-    gap: 0;
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: grid-template-rows 320ms var(--out);
-  }
-  .offer-small {
-    font-size: 14px;
-    transition: font-size 260ms var(--out), margin 260ms var(--out);
-  }
-  .offer-text {
-    min-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: opacity 220ms ease;
-  }
-  .offer .offer-item:is([data-open="true"], :focus-visible) .offer-detail { grid-template-rows: auto 1fr; }
-  .offer-item:is([data-open="true"], :focus-visible) .offer-small { font-size: 11px; margin-bottom: 3px; }
-  .offer-item:is([data-open="true"], :focus-visible) .offer-text { opacity: 1; }
+  .offer { grid-auto-rows: minmax(36px, 1fr); }
 }
 
 /* a phone on its side */
@@ -1034,7 +1025,7 @@ html.lenis body {
   .aside { display: none; }
   .sample { padding-block: 5px; }
   .sample svg { width: 36px; height: 36px; padding: 9px; }
-  .glass { width: min(560px, calc(100vw - 24px)); }
+  .glass { width: min(540px, calc(100vw - 24px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

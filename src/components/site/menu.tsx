@@ -82,16 +82,14 @@ export function Menu({ shown }: { shown: boolean }) {
                   onPointerDown={(e) => void (pointer.current = e.pointerType)}
                   onPointerEnter={(e) => {
                     // a mouse shows services by hover; never leave a tapped one open beside it
-                    if (e.pointerType === "mouse" && !matchMedia("(max-width: 720px)").matches) setOpen(-1);
+                    if (e.pointerType === "mouse") setOpen(-1);
                   }}
                   onClick={() => {
-                    // a narrow window lists services in one column with no hover, so a click opens them there too
-                    if (pointer.current !== "mouse" || matchMedia("(max-width: 720px)").matches) setOpen((o) => (o === i ? -1 : i));
+                    if (pointer.current !== "mouse") setOpen((o) => (o === i ? -1 : i));
                   }}
                 >
-                  {/* both layers fill the same cell, so the cell always has room for the description */}
                   <span className="offer-name">{s.name}</span>
-                  <span className="offer-detail">
+                  <span className="offer-detail" data-up={i >= OFFER.length - 2 || undefined}>
                     <span className="offer-small">{s.name}</span>
                     <span className="offer-text">{s.text}</span>
                   </span>
