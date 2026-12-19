@@ -31,3 +31,21 @@ export const REMARKS = [
   "Yes, they made me walk too.",
   "The number’s up there.",
 ];
+
+/** Top bar: the About panel. */
+export const ABOUT = {
+  title: "About ModernMatter",
+  body: "ModernMatter is an independent creative technology agency working at the intersection of design, software and artificial intelligence. We craft distinctive digital experiences, engineer intelligent systems and build purposeful technology that helps businesses evolve. Combining creative thinking with technical expertise, we turn complex challenges into seamless, scalable solutions built for a world that never stops changing.",
+  tagline: "We don’t just build for today. We build what matters tomorrow.",
+};
+
+/** Top bar: the Services panel. */
+export const OFFER = [
+  { name: "Website & App Development", text: "Distinctive websites, e-commerce platforms and custom applications." },
+  { name: "AI Voice Agents", text: "Intelligent voice assistants for sales, customer support and reception." },
+  { name: "Custom AI Agents", text: "Purpose-built AI and multi-agent systems tailored to your business." },
+  { name: "Business Automation", text: "Intelligent workflows that eliminate repetitive tasks and streamline operations." },
+  { name: "SEO & GEO", text: "Improve visibility across traditional search engines and AI-powered search platforms." },
+  { name: "Custom Software & Architecture", text: "Scalable software, platforms, integrations and system architectures." },
+  { name: "Industry-Specific Solutions", text: "Specialized digital products designed around industry-specific challenges, including TableAssist for restaurants." },
+];

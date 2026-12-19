@@ -13,6 +13,7 @@ import { sound } from "@/lib/sound";
 
 import { EMAIL, EXCHANGES, PHONE, REMARKS, SAMPLE_URL, SERVICES } from "./content";
 import { CrayonRing, CrayonUnderline, MarkFilters, PencilArrow } from "./marks";
+import { Menu } from "./menu";
 import { buildStory, rehearse, TOTAL } from "./story";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -251,6 +252,7 @@ export function Stage() {
           <div className="logo">
             <Logo />
           </div>
+          <Menu shown={scene >= 3} />
 
           <footer>
             <div className="floor" />

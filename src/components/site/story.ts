@@ -26,7 +26,7 @@ export function buildStory(
   { onScene, onServiceQuarter }: { onScene: (scene: number) => void; onServiceQuarter: () => void },
 ) {
   const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
-  const stage = $(".stage"), win = $(".win"), intro = $(".intro"), brand = $(".brand"), logo = $(".logo");
+  const stage = $(".stage"), win = $(".win"), intro = $(".intro"), brand = $(".brand"), logo = $(".logo"), menu = $(".menu");
   const count = $(".count");
   count.textContent = "1%";
 
@@ -43,7 +43,16 @@ export function buildStory(
       scaleX: (DOT.w * w) / win.offsetWidth,
       scaleY: (DOT.h * h) / win.offsetHeight,
     });
+    /* About | Services sits in the middle of the top bar. On a phone the wordmark and the
+       logo leave too little room between them, so it drops just under the bar instead. */
+    const brandRight = pad + small, logoLeft = W - pad - logo.offsetWidth * mark;
+    const room = (logoLeft - brandRight - menu.offsetWidth) / 2;
+    const inRow = room >= 14;
+    const menuX = W / 2 - menu.offsetWidth / 2 > brandRight + 14 && W / 2 + menu.offsetWidth / 2 < logoLeft - 14 ? W / 2 : (brandRight + logoLeft) / 2;
+    const menuAt = inRow ? { x: menuX, y: head / 2 } : { x: W / 2, y: head + menu.offsetHeight / 2 - 4 };
+    stage.style.setProperty("--menu-bottom", `${menuAt.y + menu.offsetHeight / 2}px`);
     return {
+      menuAt,
       introDot: onDot(intro.offsetLeft, intro.offsetTop, intro.offsetWidth, intro.offsetHeight),
       brandDot: onDot(pad, head / 2 - smallH / 2, small, smallH),
       brandBig: { x: W / 2, y: win.offsetTop + win.offsetHeight * 0.38, scale: 1 },
@@ -58,7 +67,7 @@ export function buildStory(
   const pose = (key: keyof typeof g): gsap.TweenVars =>
     Object.fromEntries(Object.keys(g[key]).map((p) => [p, () => (g[key] as Record<string, number>)[p]]));
 
-  gsap.set([brand, logo], { xPercent: -50, yPercent: -50 });
+  gsap.set([brand, logo, menu], { xPercent: -50, yPercent: -50 });
   gsap.set(win, { transformOrigin: "0 0" });
 
   let quarter = 0;
@@ -152,6 +161,7 @@ export function buildStory(
   move(logo, "logoTop", "logoCorner", 8.45);
   background(3, 8.45);
   enter(".s-services > *", 9.2, 0.6);
+  tl.fromTo(menu, { ...pose("menuAt"), y: () => g.menuAt.y - 10, autoAlpha: 0 }, { ...pose("menuAt"), autoAlpha: 1, duration: 0.6, ease: "sine.out" }, 9.15);
   tl.fromTo(".pop",
     { autoAlpha: 0, y: 60, scale: 0.9 },
     { autoAlpha: 1, y: 0, scale: 1, duration: 0.65, stagger: 0.1, ease: "sine.out" }, 9.35);
