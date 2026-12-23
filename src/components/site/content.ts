@@ -35,7 +35,7 @@ export const REMARKS = [
 /** Top bar: the About panel. */
 export const ABOUT = {
   title: "About ModernMatter",
-  body: "ModernMatter is an independent creative technology agency working at the intersection of design, software and artificial intelligence. We craft distinctive digital experiences, engineer intelligent systems and build purposeful technology that helps businesses evolve. Combining creative thinking with technical expertise, we turn complex challenges into seamless, scalable solutions built for a world that never stops changing.",
+  body: "ModernMatter is an independent creative digital agency in Chennai working at the intersection of design, software and artificial intelligence. We craft distinctive digital experiences, engineer intelligent systems and build purposeful technology that helps businesses evolve. Combining creative thinking with technical expertise, we turn complex challenges into seamless, scalable solutions built for a world that never stops changing.",
   tagline: "We don’t just build for today. We build what matters tomorrow.",
 };
 

@@ -8,3 +8,4 @@ gsap.registerPlugin(ScrollTrigger);
 
 export { gsap, Lenis, ScrollTrigger };
 export { buildStory, rehearse } from "./story";
+export { warmUp } from "./warmup";

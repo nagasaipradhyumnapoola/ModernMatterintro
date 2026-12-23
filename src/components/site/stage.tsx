@@ -156,6 +156,20 @@ export function Stage() {
     if (ready && main.dataset.opening === "") main.dataset.opening = "done";
   }, [ready]);
 
+  /* ---- effects on moving pictures get prepared while the wordmark is still being read ---- */
+  useEffect(() => {
+    if (!ready || window.scrollY > 10) return;
+    let gone = false;
+    const timer = setTimeout(async () => {
+      const { warmUp } = await engine!;
+      if (!gone) void warmUp(root.current!, () => gone || window.scrollY > 10);
+    }, 300);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [ready]);
+
   /* ---- only videos on screen play; the next one starts early, well away from the transition ---- */
   useEffect(() => {
     if (!ready) return; // nothing is visible yet, so leave the connection to the page itself
@@ -224,7 +238,7 @@ export function Stage() {
           <div className="veil" />
 
           <h1 className="intro">
-            <span className="sr-only">ModernMatter.</span>
+            <span className="sr-only">Modern Matter.</span>
             <Wordmark />
           </h1>
 
