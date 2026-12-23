@@ -1,22 +1,20 @@
 "use client";
 
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
+import type Lenis from "lenis";
 import { ArrowDown, ArrowUpRight, Mail, Phone } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Logo, Wordmark } from "@/components/brand";
+import { Logo, Wordmark, WORDMARK_IMAGE } from "@/components/brand";
 import { LiquidMetalShader } from "@/components/ui/liquid-metal-shader";
 import { WalkingCrowd } from "@/components/ui/walking-crowd";
 import { sound } from "@/lib/sound";
 
-import { EMAIL, EXCHANGES, PHONE, REMARKS, SAMPLE_URL, SERVICES } from "./content";
+import { EMAIL, EXCHANGES, PHONE, REMARKS, SAMPLE_URL, SERVICES, TOTAL } from "./content";
 import { CrayonRing, CrayonUnderline, MarkFilters, PencilArrow } from "./marks";
 import { Menu } from "./menu";
-import { buildStory, rehearse, TOTAL } from "./story";
 
-gsap.registerPlugin(ScrollTrigger);
+/** Asked for as soon as this file runs, so it downloads while the page is starting. */
+const engine = typeof window === "undefined" ? undefined : import("./engine");
 
 const SERVICE_SECONDS = 3.4;
 const easeInOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
@@ -28,8 +26,17 @@ export function Stage() {
   const root = useRef<HTMLElement>(null);
   const lenis = useRef<Lenis | null>(null);
   const [ready, setReady] = useState(false);
+  /** Pictures for later slides start loading once the page itself is up. */
+  const [pictures, setPictures] = useState(false);
   const [scene, setScene] = useState(0);
   const [service, setService] = useState(0);
+
+  /** Settles once the metal is on screen, or cannot be. */
+  const [metal] = useState(() => {
+    let shown!: () => void;
+    const seen = new Promise<void>((r) => (shown = r));
+    return { seen, shown };
+  });
 
   const nextService = useCallback(() => setService((n) => (n + 1) % SERVICES.length), []);
 
@@ -37,35 +44,79 @@ export function Stage() {
   useEffect(() => {
     const main = root.current!;
     let gone = false;
-    ScrollTrigger.config({ ignoreMobileResize: true });
-    let timeline!: gsap.core.Timeline;
-    const build = () =>
-      gsap.context(() => {
-        timeline = buildStory(main, {
-          onScene: (n) => {
-            setScene(n);
-            sound.setScene(n);
-          },
-          onServiceQuarter: nextService,
-        });
-      }, main);
-
+    let story: gsap.Context | undefined;
+    let stopSmooth: (() => void) | undefined;
+    /* Someone who scrolls or taps before the opening is over gets in at once. */
+    let eager = false;
+    let hurry!: () => void;
+    const eagerly = new Promise<void>((r) => (hurry = r));
+    const onEager = () => {
+      eager = true;
+      hurry();
+    };
+    const signs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    signs.forEach((name) => window.addEventListener(name, onEager, { passive: true }));
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
     // Behind the cover the work is done in small steps, so the page answers taps in between.
     const breath = () => new Promise((r) => setTimeout(r));
-    let story: gsap.Context | undefined;
+    // at the top of the page the metal shows behind the wordmark straight away, above the unseen run-through
+    if (window.scrollY < 10) main.dataset.opening = "";
+
     void (async () => {
+      const { gsap, Lenis, ScrollTrigger, buildStory, rehearse } = await engine!;
+      if (gone) return;
+      main.dataset.staged = "";
+      void main.offsetHeight; // lays the slides out, which is also what makes the browser fetch their font
       await document.fonts?.ready;
       await breath();
       if (gone) return;
+
+      /* smooth scrolling */
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const l = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+        lenis.current = l;
+        l.on("scroll", ScrollTrigger.update);
+        const tick = (time: number) => l.raf(time * 1000);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+        stopSmooth = () => {
+          gsap.ticker.remove(tick);
+          l.destroy();
+          lenis.current = null;
+        };
+      }
+
+      ScrollTrigger.config({ ignoreMobileResize: true });
+      let timeline!: gsap.core.Timeline;
+      const build = () =>
+        gsap.context(() => {
+          timeline = buildStory(main, {
+            onScene: (n) => {
+              setScene(n);
+              sound.setScene(n);
+            },
+            onServiceQuarter: nextService,
+          });
+        }, main);
       story = build();
       ScrollTrigger.refresh();
+      setPictures(true);
+      // What people see comes first. The run-through keeps the graphics chip busy, which would
+      // make the metal stutter while it fades in, so it waits until that is over.
+      if (main.dataset.opening === "") {
+        main.dataset.resting = "";
+        await Promise.race([eagerly, metal.seen.then(() => wait(1100)), wait(2600)]);
+        delete main.dataset.resting;
+        if (gone) return;
+      }
+      main.dataset.awake = "";
       await breath();
       if (gone) return;
       // a reload halfway down the page goes straight back to where it was
-      if (window.scrollY < 10) {
+      if (window.scrollY < 10 && !eager) {
         lenis.current?.stop();
         main.dataset.rehearsing = "";
-        await rehearse(timeline, () => gone);
+        await rehearse(timeline, () => gone || eager);
         delete main.dataset.rehearsing;
         if (gone) return;
         story.revert();
@@ -75,36 +126,35 @@ export function Stage() {
         lenis.current?.start();
         await breath();
         if (gone) return;
+      } else {
+        // No run-through here, so the slides are drawn for the first time now. That takes a moment:
+        // the cover stays until it is over, or the first scroll would freeze.
+        const frame = () => Promise.race([new Promise((r) => requestAnimationFrame(r)), wait(1000)]);
+        for (let i = 0; i < 4 && !gone; i++) await frame();
+        if (gone) return;
       }
+      signs.forEach((name) => window.removeEventListener(name, onEager));
       setReady(true);
     })();
     return () => {
       gone = true;
+      signs.forEach((name) => window.removeEventListener(name, onEager));
       story?.revert();
+      stopSmooth?.();
     };
-  }, [nextService]);
-
-  /* ---- smooth scrolling ---- */
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const l = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
-    lenis.current = l;
-    l.on("scroll", ScrollTrigger.update);
-    const tick = (time: number) => l.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tick);
-      l.destroy();
-      lenis.current = null;
-    };
-  }, []);
+  }, [nextService, metal]);
 
   const travel = (to: "start" | "end") => {
     const y = to === "start" ? 0 : document.documentElement.scrollHeight - window.innerHeight;
     if (lenis.current) lenis.current.scrollTo(y, { duration: to === "start" ? 3.5 : 2.6, easing: easeInOut });
     else window.scrollTo(0, y);
   };
+
+  // the metal goes back underneath in the same frame as the cover leaves, so nothing jumps
+  useLayoutEffect(() => {
+    const main = root.current!;
+    if (ready && main.dataset.opening === "") main.dataset.opening = "done";
+  }, [ready]);
 
   /* ---- only videos on screen play; the next one starts early, well away from the transition ---- */
   useEffect(() => {
@@ -116,11 +166,28 @@ export function Stage() {
       video.preload = "auto";
       void video.play().catch(() => undefined);
     };
+    if (!scene) {
+      // The first video hides behind the wordmark's full stop until someone scrolls. Starting it is
+      // real work for the graphics chip, so it waits for the first move, or until the opening is over.
+      videos.slice(1).forEach((video) => video.pause());
+      const begin = () => {
+        end();
+        start(videos[0]);
+      };
+      const events = ["scroll", "wheel", "touchstart", "keydown"] as const;
+      const timer = setTimeout(begin, 2500);
+      const end = () => {
+        clearTimeout(timer);
+        events.forEach((name) => window.removeEventListener(name, begin));
+      };
+      events.forEach((name) => window.addEventListener(name, begin, { passive: true }));
+      return end;
+    }
     start(videos[scene - 1]);
     const timer = setTimeout(() => {
       videos.forEach((video, i) => i !== scene - 1 && i !== scene && video.pause());
       start(videos[scene]);
-    }, scene ? 900 : 0);
+    }, 900);
     return () => clearTimeout(timer);
   }, [scene, ready]);
 
@@ -148,7 +215,7 @@ export function Stage() {
   return (
     <main ref={root} id="top" data-scene={scene}>
       <div className="metal">
-        <LiquidMetalShader className="h-full w-full" pixelRatio={0.6} />
+        <LiquidMetalShader className="h-full w-full" pixelRatio={0.6} onDrawn={metal.shown} />
       </div>
       <MarkFilters />
 
@@ -166,7 +233,7 @@ export function Stage() {
               <div key={n} className={`bg bg-${n}`}>
                 <video
                   src={`/video/bg${n}.mp4`}
-                  poster={n === 1 || ready ? `/video/bg${n}.webp` : undefined}
+                  poster={pictures ? `/video/bg${n}.webp` : undefined}
                   preload="none"
                   muted
                   loop
@@ -246,7 +313,7 @@ export function Stage() {
           </div>
 
           {SERVICES.map((s, i) => (
-            <Pop key={s.file} {...s} order={i} chosen={i === service} onChoose={() => setService(i)} playing={scene === 3} warm={scene >= 2} ready={ready} />
+            <Pop key={s.file} {...s} order={i} chosen={i === service} onChoose={() => setService(i)} playing={scene === 3} warm={scene >= 2} pictures={pictures} />
           ))}
 
           <a
@@ -287,8 +354,9 @@ export function Stage() {
       </div>
 
       <SoundButton />
-      <div className="cover" data-open={ready} aria-hidden="true">
-        <Wordmark />
+      <div className="cover" data-open={ready} aria-hidden="true" />
+      <div className="cover cover-mark" data-open={ready} aria-hidden="true">
+        <img src={WORDMARK_IMAGE} alt="" width={2953} height={302} />
       </div>
     </main>
   );
@@ -297,8 +365,8 @@ export function Stage() {
 /** Floating desktop-style window. All four stay out; the one being named pops forward.
     With a mouse they can be dragged around, or clicked to jump to that service. */
 function Pop({
-  name, title = name, file, corner, order, chosen, onChoose, playing, warm, ready,
-}: (typeof SERVICES)[number] & { title?: string; order: number; chosen: boolean; onChoose: () => void; playing: boolean; warm: boolean; ready: boolean }) {
+  name, title = name, file, corner, order, chosen, onChoose, playing, warm, pictures,
+}: (typeof SERVICES)[number] & { title?: string; order: number; chosen: boolean; onChoose: () => void; playing: boolean; warm: boolean; pictures: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const wanted = useRef(false);
   const drag = useRef({ x: 0, y: 0, fromX: 0, fromY: 0, scale: 1, moved: false });
@@ -361,7 +429,7 @@ function Pop({
               <i />
               <span>{title}</span>
             </p>
-            <video ref={ref} src={`/video/${file}.mp4`} poster={ready ? `/video/${file}.webp` : undefined} preload="none" muted loop playsInline tabIndex={-1} />
+            <video ref={ref} src={`/video/${file}.mp4`} poster={pictures ? `/video/${file}.webp` : undefined} preload="none" muted loop playsInline tabIndex={-1} />
           </div>
         </div>
       </div>

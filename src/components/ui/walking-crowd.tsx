@@ -5,9 +5,10 @@
    Drawings: Open Peeps, CC0. Drawn on one canvas so dozens of people stay smooth.
    Now and then two neighbours stop, turn to each other and talk. Clicking
    someone makes them say something too. */
+import { clsx } from "clsx";
 import { useEffect, useRef } from "react";
 
-import { clamp, cn } from "@/lib/utils";
+import { clamp } from "@/lib/utils";
 
 const SPRITES = Array.from({ length: 20 }, (_, i) => `/crowd/${String(i + 1).padStart(2, "0")}.webp`); // drawn from assets/crowd-svg
 const RATIO = 324 / 240;
@@ -340,7 +341,7 @@ export function WalkingCrowd({
   }, [avoid, exchanges, remarks]);
 
   return (
-    <div ref={rootRef} aria-hidden="true" className={cn("crowd", className)}>
+    <div ref={rootRef} aria-hidden="true" className={clsx("crowd", className)}>
       <canvas />
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} data-bubble data-open="false" className="bubble">

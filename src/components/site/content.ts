@@ -49,3 +49,6 @@ export const OFFER = [
   { name: "Custom Software & Architecture", text: "Scalable software, platforms, integrations and system architectures." },
   { name: "Industry-Specific Solutions", text: "Specialized digital products designed around industry-specific challenges, including TableAssist for restaurants." },
 ];
+
+/** Length of the whole story, in screens of scroll. */
+export const TOTAL = 19.6;

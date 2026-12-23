@@ -4,9 +4,10 @@
    - the pointer is tracked on window, so it reacts under any content on top
    - the push away from the cursor is softened, removing the pinch at its centre
    - a press sends a ripple through the metal */
+import { clsx } from "clsx";
 import * as React from "react";
 
-import { clamp, cn } from "@/lib/utils";
+import { clamp } from "@/lib/utils";
 
 import styles from "./liquid-metal-shader-utils/liquid-metal-shader.module.css";
 import { startMetal, type MetalMessage, type MetalSettings, type MetalStart } from "./liquid-metal-shader-utils/metal";
@@ -17,6 +18,8 @@ export type LiquidMetalShaderProps = Omit<React.ComponentPropsWithoutRef<"div">,
   highlightColor?: string;
   interactive?: boolean;
   metalColor?: string;
+  /** Called once the metal is on screen, or has turned out not to be possible here. */
+  onDrawn?: () => void;
   pixelRatio?: number;
   scale?: number;
   speed?: number;
@@ -32,6 +35,24 @@ function subscribeToReducedMotion(callback: () => void) {
   media.addEventListener("change", callback);
   return () => media.removeEventListener("change", callback);
 }
+/** Runs once something is on screen. Starting graphics any earlier holds that first picture back. */
+function afterFirstPaint(run: () => void) {
+  let observer: PerformanceObserver | undefined;
+  const go = () => {
+    stop();
+    run();
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    observer?.disconnect();
+  };
+  const timer = setTimeout(go, 1500); // for browsers that do not report painting
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
+    observer = new PerformanceObserver((list) => list.getEntriesByName("first-contentful-paint").length && go());
+    observer.observe({ type: "paint", buffered: true });
+  }
+  return stop;
+}
 const getReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function LiquidMetalShader({
@@ -41,6 +62,7 @@ export function LiquidMetalShader({
   highlightColor = "#ffffff",
   interactive = true,
   metalColor = "#ccd0e2",
+  onDrawn,
   pixelRatio = 1,
   scale = 0.92,
   speed = 0.72,
@@ -72,10 +94,16 @@ export function LiquidMetalShader({
     sendRef.current({ type: "settings", settings });
   }, [settings]);
 
+  const onDrawnRef = React.useRef(onDrawn);
+  React.useEffect(() => {
+    onDrawnRef.current = onDrawn;
+    if (!webGLAvailable) onDrawn?.();
+  }, [onDrawn, webGLAvailable]);
+
   React.useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    let canvas!: HTMLCanvasElement;
+    let canvas: HTMLCanvasElement | undefined;
     let send: (message: MetalMessage) => void = () => undefined;
     let stop: () => void = () => undefined;
     let gone = false;
@@ -92,6 +120,10 @@ export function LiquidMetalShader({
       canvas = document.createElement("canvas"); // a canvas can only be handed to a worker once
       canvas.className = styles.canvas;
       root.append(canvas);
+      const shown = () => {
+        root.dataset.drawn = "true";
+        onDrawnRef.current?.();
+      };
       const start: MetalStart = {
         settings: settingsRef.current,
         ...size(),
@@ -106,19 +138,19 @@ export function LiquidMetalShader({
           if (!gone) begin(false);
         };
         worker.onerror = giveUp;
-        worker.onmessage = ({ data }) => (data === "failed" ? giveUp() : setWebGLAvailable(false));
+        worker.onmessage = ({ data }) => (data === "failed" ? giveUp() : data === "drawn" ? shown() : setWebGLAvailable(false));
         worker.postMessage({ type: "start", canvas: offscreen, ...start }, [offscreen]);
         send = (message) => worker.postMessage(message);
         stop = () => worker.terminate();
       } else {
-        const metal = startMetal(canvas, start, () => setWebGLAvailable(false));
-        send = (message) => metal?.send(message);
-        stop = () => metal?.stop();
-        if (!metal) setWebGLAvailable(false);
+        const off = () => setWebGLAvailable(false);
+        const metal = startMetal(canvas, start, { onDrawn: shown, onLost: off, onFailed: off });
+        send = metal.send;
+        stop = metal.stop;
       }
     };
     setWebGLAvailable(true);
-    begin("transferControlToOffscreen" in HTMLCanvasElement.prototype);
+    const cancel = afterFirstPaint(() => begin("transferControlToOffscreen" in HTMLCanvasElement.prototype));
     sendRef.current = (message) => send(message);
 
     const locate = (e: { clientX: number; clientY: number }) => ({ x: e.clientX / window.innerWidth, y: 1 - e.clientY / window.innerHeight });
@@ -142,8 +174,10 @@ export function LiquidMetalShader({
 
     return () => {
       gone = true;
+      cancel();
       stop();
-      canvas.remove();
+      canvas?.remove();
+      delete root.dataset.drawn;
       observer.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onPress);
@@ -161,7 +195,7 @@ export function LiquidMetalShader({
     <div
       ref={rootRef}
       aria-hidden="true"
-      className={cn(styles.root, className)}
+      className={clsx(styles.root, className)}
       data-slot="liquid-metal-shader"
       data-webgl={webGLAvailable}
       style={{ ...style, "--liquid-metal-base": baseColor, "--liquid-metal-mid": metalColor } as React.CSSProperties}

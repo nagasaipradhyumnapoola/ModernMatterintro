@@ -672,9 +672,15 @@ html.lenis body {
   touch-action: none;
   animation: uncover 1s ease 6s forwards; /* in case scripts never finish */
 }
-.cover svg {
+/* the wordmark has its own layer, so the metal can slip in between it and the black */
+.cover-mark {
+  z-index: 52;
+  background: none;
+}
+.cover img {
   display: block;
   width: min(54vw, 860px);
+  height: auto;
   aspect-ratio: 2953 / 302;
   overflow: visible;
 }
@@ -683,6 +689,60 @@ html.lenis body {
   visibility: hidden;
   pointer-events: none;
   transition: opacity 1.3s cubic-bezier(0.4, 0, 0.3, 1), visibility 0s 1.3s;
+}
+/* While the page prepares itself, the metal moves above the cover and shows behind the wordmark.
+   Not fully solid either, for the same reason. */
+[data-opening=""] .metal {
+  z-index: 51;
+  opacity: 0.99;
+  touch-action: none;
+}
+/* the story is there and nothing is being prepared: a swipe may already scroll */
+[data-resting] :is(.metal, .cover) {
+  touch-action: auto;
+}
+[data-opening="done"] .cover {
+  transition: none;
+}
+[data-opening="done"] :is(.veil, .sound),
+[data-opening="done"] .intro::before {
+  animation: appear 0.5s ease;
+}
+/* wiped in rather than faded, so it is readable from the start */
+[data-opening="done"] .hint {
+  animation: wipe 0.5s var(--out);
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 0 100%);
+    transform: translateY(8px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* Nothing on the stage is needed for the first picture, so it is not even laid out for it. */
+main:not([data-staged]) .stage {
+  animation: absent 6s step-end, reveal 0s 6s forwards; /* ends by itself in case scripts never finish */
+}
+@keyframes absent {
+  from,
+  to {
+    display: none;
+  }
+}
+/* Behind the cover, every slide would be drawn at once and hold the very first picture back.
+   They wait until the story is there to show them one by one. */
+main:not([data-awake]) :is(.stage, .sound) {
+  visibility: hidden;
+  animation: reveal 0s 6s forwards; /* in case scripts never finish */
+}
+@keyframes reveal {
+  to {
+    visibility: visible;
+  }
 }
 @keyframes uncover {
   to {
@@ -991,7 +1051,7 @@ html.lenis body {
   .brand { width: 68vw; }
   .s-intro { padding-inline: 10px; }
   .intro,
-  .cover svg { width: 74vw; }
+  .cover img { width: 74vw; }
   /* a phone is too narrow for the longest service on one line */
   .sentence { flex-direction: column; gap: 0; font-size: min(22px, 5.4vw); }
   .wheel { text-align: center; }

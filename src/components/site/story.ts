@@ -3,9 +3,9 @@ import gsap from "gsap";
 import { DOT, WORDMARK_RATIO } from "@/components/brand";
 import { clamp } from "@/lib/utils";
 
-/** Length of the whole story, in screens of scroll. Every time below uses the same unit. */
-export const TOTAL = 19.6;
-/** Where each scene takes over: 0 opening, 1 loading, 2 intro, 3 services, 4 TableAssist, 5 idea, 6 footer. */
+import { TOTAL } from "./content";
+
+/** All times are in screens of scroll, up to TOTAL. Where each scene takes over: 0 opening, 1 loading, 2 intro, 3 services, 4 TableAssist, 5 idea, 6 footer. */
 const SCENES = [0, 0.8, 4.4, 8.9, 13.45, 16, 18.35];
 /** While scroll is in this range, each quarter of it moves the services along by one. */
 const SERVICE_SPAN = [10.1, 12.6] as const;

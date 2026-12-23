@@ -135,20 +135,47 @@ function createProgram(gl: WebGLRenderingContext) {
     if (!shader) return null;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null;
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+  return program; // whether it worked is asked later: asking makes everything wait until it is done
 }
 
-/** Returns null when this browser cannot draw it here. */
-export function startMetal(canvas: HTMLCanvasElement | OffscreenCanvas, start: MetalStart, onLost: () => void) {
+export type MetalEvents = { onDrawn: () => void; onLost: () => void; /** This browser cannot draw it here. */ onFailed: () => void };
+
+export function startMetal(canvas: HTMLCanvasElement | OffscreenCanvas, start: MetalStart, events: MetalEvents) {
+  let metal: ReturnType<typeof runMetal> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const early: MetalMessage[] = [];
+
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false }) as WebGLRenderingContext | null;
   const program = gl && createProgram(gl);
-  const buffer = gl && gl.createBuffer();
-  if (!gl || !program || !buffer) return null;
+  if (gl && program) {
+    // the graphics chip prepares the shader on its own; look in now and then instead of holding it up
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const look = () => {
+      if (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+        timer = setTimeout(look, 16);
+      } else if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        metal = runMetal(canvas, gl, program, start, events);
+        early.forEach(metal.send);
+      } else events.onFailed();
+    };
+    timer = setTimeout(look);
+  } else timer = setTimeout(events.onFailed);
+
+  return {
+    send: (message: MetalMessage) => void (metal ? metal.send(message) : early.push(message)),
+    stop() {
+      clearTimeout(timer);
+      metal?.stop();
+    },
+  };
+}
+
+function runMetal(canvas: HTMLCanvasElement | OffscreenCanvas, gl: WebGLRenderingContext, program: WebGLProgram, start: MetalStart, { onDrawn, onLost }: MetalEvents) {
+  const buffer = gl.createBuffer();
 
   let { settings, hidden } = start;
   const { touchOnly } = start; // phones have no cursor, so the metal drifts as if a slow finger were moving over it
@@ -189,6 +216,7 @@ export function startMetal(canvas: HTMLCanvasElement | OffscreenCanvas, start: M
 
   let frame = 0;
   let elapsed = 0;
+  let drawn = false;
   let last = performance.now();
   const pointer = { x: 0.5, y: 0.5, strength: 0, cx: 0.5, cy: 0.5, cs: 0, dx: 0, dy: 0, seen: false };
   const press = { x: 0.5, y: 0.5, t: 99 };
@@ -239,6 +267,10 @@ export function startMetal(canvas: HTMLCanvasElement | OffscreenCanvas, start: M
     gl.uniform3fv(u.metal, s.metal);
     gl.uniform3fv(u.highlight, s.highlight);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!drawn) {
+      drawn = true;
+      onDrawn();
+    }
     if (!s.reduceMotion && !hidden) frame = requestAnimationFrame(draw);
   };
   const invalidate = () => {
