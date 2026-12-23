@@ -50,11 +50,17 @@ export function Stage() {
         });
       }, main);
 
-    let story = build();
+    // Behind the cover the work is done in small steps, so the page answers taps in between.
+    const breath = () => new Promise((r) => setTimeout(r));
+    let story: gsap.Context | undefined;
     void (async () => {
       await document.fonts?.ready;
+      await breath();
       if (gone) return;
+      story = build();
       ScrollTrigger.refresh();
+      await breath();
+      if (gone) return;
       // a reload halfway down the page goes straight back to where it was
       if (window.scrollY < 10) {
         lenis.current?.stop();
@@ -63,14 +69,18 @@ export function Stage() {
         delete main.dataset.rehearsing;
         if (gone) return;
         story.revert();
+        await breath();
+        if (gone) return;
         story = build();
         lenis.current?.start();
+        await breath();
+        if (gone) return;
       }
       setReady(true);
     })();
     return () => {
       gone = true;
-      story.revert();
+      story?.revert();
     };
   }, [nextService]);
 
@@ -98,6 +108,7 @@ export function Stage() {
 
   /* ---- only videos on screen play; the next one starts early, well away from the transition ---- */
   useEffect(() => {
+    if (!ready) return; // nothing is visible yet, so leave the connection to the page itself
     const videos = [...root.current!.querySelectorAll<HTMLVideoElement>(".bg video")]; // videos[0] belongs to scene 1
     const start = (video?: HTMLVideoElement) => {
       if (!video) return;
@@ -111,7 +122,7 @@ export function Stage() {
       start(videos[scene]);
     }, scene ? 900 : 0);
     return () => clearTimeout(timer);
-  }, [scene]);
+  }, [scene, ready]);
 
   /* ---- services roll by themselves; scrolling on moves them along too ---- */
   useEffect(() => {
@@ -155,8 +166,8 @@ export function Stage() {
               <div key={n} className={`bg bg-${n}`}>
                 <video
                   src={`/video/bg${n}.mp4`}
-                  poster={`/video/bg${n}.jpg`}
-                  preload={n === 1 ? "auto" : "none"}
+                  poster={n === 1 || ready ? `/video/bg${n}.webp` : undefined}
+                  preload="none"
                   muted
                   loop
                   playsInline
@@ -235,7 +246,7 @@ export function Stage() {
           </div>
 
           {SERVICES.map((s, i) => (
-            <Pop key={s.file} {...s} order={i} chosen={i === service} onChoose={() => setService(i)} playing={scene === 3} warm={scene >= 2} />
+            <Pop key={s.file} {...s} order={i} chosen={i === service} onChoose={() => setService(i)} playing={scene === 3} warm={scene >= 2} ready={ready} />
           ))}
 
           <a
@@ -286,8 +297,8 @@ export function Stage() {
 /** Floating desktop-style window. All four stay out; the one being named pops forward.
     With a mouse they can be dragged around, or clicked to jump to that service. */
 function Pop({
-  name, title = name, file, corner, order, chosen, onChoose, playing, warm,
-}: (typeof SERVICES)[number] & { title?: string; order: number; chosen: boolean; onChoose: () => void; playing: boolean; warm: boolean }) {
+  name, title = name, file, corner, order, chosen, onChoose, playing, warm, ready,
+}: (typeof SERVICES)[number] & { title?: string; order: number; chosen: boolean; onChoose: () => void; playing: boolean; warm: boolean; ready: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const wanted = useRef(false);
   const drag = useRef({ x: 0, y: 0, fromX: 0, fromY: 0, scale: 1, moved: false });
@@ -350,7 +361,7 @@ function Pop({
               <i />
               <span>{title}</span>
             </p>
-            <video ref={ref} src={`/video/${file}.mp4`} poster={`/video/${file}.jpg`} preload="none" muted loop playsInline tabIndex={-1} />
+            <video ref={ref} src={`/video/${file}.mp4`} poster={ready ? `/video/${file}.webp` : undefined} preload="none" muted loop playsInline tabIndex={-1} />
           </div>
         </div>
       </div>

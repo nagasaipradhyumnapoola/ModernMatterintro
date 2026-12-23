@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+
 import "./globals.css";
 
-const youngSerif = localFont({ src: "./YoungSerif-Regular.ttf", variable: "--font-young-serif", display: "swap" });
+const youngSerif = localFont({ src: "./YoungSerif-Regular.woff2", variable: "--font-young-serif", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "ModernMatter. We make your digital presence matter",
-  description:
-    "ModernMatter builds stunning websites, intelligent automations, custom software and seamless digital experiences. Makers of TableAssist for restaurants.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
 };
 
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
